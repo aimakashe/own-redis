@@ -5,50 +5,40 @@ import (
 	"fmt"
 	"log"
 	"net"
+
+	. "own-redis/internal"
 )
 
 func main() {
-	// Обработка --help
-	help := flag.Bool("help", false, "Show this screen")
-	port := flag.Int("port", 8080, "Port number")
+	flagport := flag.Int("port", 8080, "Port number")
+	flaghelp := flag.Bool("help", false, "Show help")
 	flag.Parse()
 
-	if *help {
-		fmt.Println(`Own Redis
-
-Usage:
-  own-redis [--port <N>]
-  own-redis --help
-
-Options:
-  --help       Show this screen.
-  --port N     Port number.`)
+	if *flaghelp {
+		fmt.Println("Usage: own-redis [--port <N>]\nOptions:\n  --help\n  --port N\n  use nc 0.0.0.0 port")
 		return
 	}
 
-	addr := fmt.Sprintf("0.0.0.0:%d", *port)
-	udpAddr, err := net.ResolveUDPAddr("udp", addr)
+	addr := fmt.Sprintf(":%d", *flagport)
+	conn, err := net.ListenPacket("udp", addr)
 	if err != nil {
-		log.Fatalf("Failed to resolve UDP address: %v", err)
-	}
-
-	conn, err := net.ListenUDP("udp", udpAddr)
-	if err != nil {
-		log.Fatalf("Failed to listen on UDP port: %v", err)
+		log.Fatal(err)
 	}
 	defer conn.Close()
 
-	log.Printf("UDP server listening on %s\n", addr)
-
+	db := NewDB()
 	buf := make([]byte, 1024)
 
+	log.Printf("Server started on port %d", *flagport)
+
 	for {
-		n, remoteAddr, err := conn.ReadFromUDP(buf)
+		n, addr, err := conn.ReadFrom(buf)
 		if err != nil {
-			log.Printf("Error reading UDP message: %v", err)
+			log.Printf("Error reading: %v", err)
 			continue
 		}
 
-		go handleRequest(conn, remoteAddr, buf[:n])
+		response := db.ProcessCommand(string(buf[:n]))
+		conn.WriteTo([]byte(response), addr)
 	}
 }
