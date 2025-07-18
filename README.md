@@ -69,9 +69,11 @@ echo "GET temp" | nc -u -w1 127.0.0.1 8080
 
 ```
 own-redis/
-├── main.go             # Entry point, UDP server
-└── internal/
-    ├── store.go        # DB struct and constructor
-    ├── methods.go      # Set and Get methods with TTL
-    └── commands.go     # Command parsing and execution
-```
+├── go.mod              # Go module definition
+├── own-redis           # Compiled binary (after running go build)
+├── README.md           # Project documentation
+├── main.go             # Entry point: UDP server and CLI flags
+└── internal/           # Internal logic (not exported outside)
+    ├── store.go        # DB struct and constructor (NewDB)
+    ├── methods.go      # Set and Get methods with TTL support
+    └── commands.go     # Command parsing and execution (PING, SET, GET, PX)
